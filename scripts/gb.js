@@ -759,10 +759,7 @@ export const rollResist=(traitName,skillMod)=>{
    
 
 
-export const showTemplate=(type,item)=>{
-
-    
-   
+export const showTemplate=async (type,item)=>{
         let templateData = {
             user: game.user.id,
             distance: 0,
@@ -793,9 +790,63 @@ export const showTemplate=(type,item)=>{
             templateData, {parent: canvas.scene});
         // noinspection JSPotentiallyInvalidConstructorUsage
         let template = new CONFIG.MeasuredTemplate.objectClass(template_base)
-      
-        template.drawPreview()
-    
+
+        const initialLayer = canvas.activeLayer;
+        await template.draw();
+
+        const layer = template.layer;
+        layer.activate();
+        layer.preview.addChild(template);
+
+        const previousContextMenu = canvas.app.view.oncontextmenu;
+        let finished = false;
+
+        const finishPlacement = () => {
+            if (finished) return;
+            finished = true;
+
+            canvas.stage.off('mousemove', moveTemplate);
+            canvas.stage.off('mouseup', confirmTemplate);
+            canvas.app.view.oncontextmenu = previousContextMenu;
+            layer.clearPreviewContainer();
+            initialLayer?.activate();
+        };
+
+        const moveTemplate = event => {
+            event.stopPropagation();
+            const point = event.data.getLocalPosition(layer);
+            template.document.updateSource(template.getSnappedPosition(point));
+            template.refresh();
+        };
+
+        const confirmTemplate = async event => {
+            if (event.button !== 0) return;
+
+            event.stopPropagation();
+            const point = event.data.getLocalPosition(layer);
+            template.document.updateSource(template.getSnappedPosition(point));
+            finishPlacement();
+
+            const position = canvas.templates.getSnappedPoint({
+                x: template.document.x,
+                y: template.document.y
+            });
+            template.document.updateSource(position);
+            await canvas.scene.createEmbeddedDocuments(
+                'MeasuredTemplate',
+                [template.document.toObject()]
+            );
+        };
+
+        const cancelTemplate = event => {
+            event.preventDefault();
+            event.stopPropagation();
+            finishPlacement();
+        };
+
+        canvas.stage.on('mousemove', moveTemplate);
+        canvas.stage.on('mouseup', confirmTemplate);
+        canvas.app.view.oncontextmenu = cancelTemplate;
 }
 
 export const say=(what,who,flavor='')=>{
