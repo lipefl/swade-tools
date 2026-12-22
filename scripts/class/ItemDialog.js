@@ -649,7 +649,7 @@ export default class ItemDialog {
                             gb.rollResist(action.skillOverride,action.traitMod);
                         
                         } else if (action.type=='macro'){                            
-                            game.swade.itemChatCardHelper.handleAdditionalActions(this.item,this.actor,id) /// swade system handles macros
+                            await game.swade.itemChatCardHelper.handleAdditionalActions(this.item,this.actor,id,{}) /// swade system handles macros
                         }else  {
                             let itemRoll=new ItemRoll(this.actor,this.item)
                             await this.processItemFormDialog(html,itemRoll,action.type);
